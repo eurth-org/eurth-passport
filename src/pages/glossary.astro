@@ -1,10 +1,14 @@
 ---
-// The glossary: each term has an id to link to, and the whole set is given to search engines
-// as a DefinedTermSet. The terms live in src/content/glossary.ts.
+// The glossary: each term a card with an id to link to and, where one helps, a small picture
+// drawn by the designer's own code. The whole set is given to search engines as a
+// DefinedTermSet. The terms live in src/content/glossary.ts, the pictures in pictures.ts.
 import { definedTermSet } from '@eurth/style/build';
 import Page from '@eurth/style/components/Page.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
 import { site } from '../../eurth.config.mjs';
+import mark from '../assets/mark.svg?raw';
 import { glossary } from '../content/glossary';
+import { termArt } from '../content/pictures';
 
 const name = 'Glossary of passport and identity paper terms';
 const termOf = new Map(glossary.map((t) => [t.id, t.term]));
@@ -18,39 +22,49 @@ const terms = glossary.map(({ id, term, definition }) => ({ id, term, definition
   crumbs={[{ name: 'Glossary', path: '/glossary/' }]}
   jsonld={[definedTermSet(site, { name, path: '/glossary/', terms })]}
 >
-  <article class="eu-prose">
-    <p class="eu-kicker">Glossary</p>
-    <h1>{name}</h1>
-    <p class="eu-lead">
+  <!-- Passport's own mark in front of its name: a booklet that carries the Eurth yurt. -->
+  <Fragment slot="mark" set:html={mark} />
+  <PageHead site={site} kicker="Glossary" title={name}>
+    <Fragment slot="lead">
       The words this tool uses, and a few it only nods to, in a sentence or two each. The <a href="/guide/">guide</a> shows how they fit together; the
       <a href="/">designer</a> lets you try them.
-    </p>
-    <dl>
-      {
-        glossary.map((t) => (
-          <>
-            <dt id={t.id}>{t.term}</dt>
+    </Fragment>
+  </PageHead>
+  <dl class="eu-terms">
+    {
+      glossary.map((t) => {
+        const art = termArt[t.id];
+        return (
+          <div class="eu-term" id={t.id}>
+            <dt>{t.term}</dt>
             <dd>
-              {t.definition}
-              {t.see?.length ? (
-                <span class="see">
-                  {' '}
-                  See also{' '}
-                  {t.see.map((id, i) => (
-                    <>
-                      {i > 0 && (i === t.see!.length - 1 ? ' and ' : ', ')}
-                      <a href={`#${id}`}>{termOf.get(id)?.toLowerCase()}</a>
-                    </>
-                  ))}
-                  .
-                </span>
-              ) : null}
+              {art && (
+                <div class="eu-term-art">
+                  <img src={art.src} alt={art.alt} width={art.width} height={art.height} loading="lazy" />
+                </div>
+              )}
+              <span>
+                {t.definition}
+                {t.see?.length ? (
+                  <span class="see">
+                    {' '}
+                    See also{' '}
+                    {t.see.map((id, i) => (
+                      <>
+                        {i > 0 && (i === t.see!.length - 1 ? ' and ' : ', ')}
+                        <a href={`#${id}`}>{termOf.get(id)?.toLowerCase()}</a>
+                      </>
+                    ))}
+                    .
+                  </span>
+                ) : null}
+              </span>
             </dd>
-          </>
-        ))
-      }
-    </dl>
-  </article>
+          </div>
+        );
+      })
+    }
+  </dl>
 </Page>
 
 <style>

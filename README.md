@@ -48,6 +48,8 @@ Four rules, none of them a setting, each held by its own tests in `tests/fiction
 | Dates in the world's calendar, holder names | `src/passport/dates.ts`, `names.ts`, `random.ts` |
 | Random: a whole invented state | `src/passport/invent.ts` |
 | The holder's signature, written from their name | `src/passport/signature.ts` |
+| The papers as Markdown | `src/passport/markdown.ts` |
+| Passport's own mark; the pictures on the written pages | `src/assets/mark.svg`, `src/content/pictures.ts` |
 | The link | `src/passport/link.ts` |
 | The profile's `passport` section | `src/passport/profile.ts` |
 | Templates, and the easter eggs (the Moon, Arstotzka) | `src/passport/templates.ts`, `fun.ts` |
@@ -76,10 +78,11 @@ Astro 7 needs Node 22.23 or newer.
 ```bash
 npm install
 npm run dev      # dev server on http://localhost:4321
-npm run check    # Astro and TypeScript checks
+npm run check    # Astro, TypeScript and Svelte checks
 npm run build    # static build into dist/, with the security headers and the service worker
 npm test         # unit tests, and the suite's checks of the built site (build first)
 npm run axe      # accessibility checks on every built page, in both themes
+npm run smoke    # the built site in real Chrome, under its real headers
 npm run preview  # the built site as Cloudflare serves it, headers included
 npm run images   # remake the icons and the sharing image (needs Google Chrome)
 npm run sheet    # draws every document, emblem, avatar, pattern and stamp to preview/index.html
@@ -97,7 +100,7 @@ The site will run as the `eurth-passport` Worker (static assets only) on the Clo
 ## Releasing
 
 1. In the same commits as the work, update [roadmap.md](roadmap.md): move finished items out of Next, and add or extend the release's dated section.
-2. Run `npm run check`, `npm run build`, `npm test` and `npm run axe`.
+2. Run `npm run check`, `npm run build`, `npm test`, `npm run axe` and `npm run smoke`.
 3. Bump the version in `package.json`, merge to `main`, and tag it.
 
 ## Credits

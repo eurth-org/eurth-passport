@@ -1,13 +1,20 @@
 ---
-// Templates: whole sets of papers for invented states, each a link into the designer. The links
-// and the pictures are made at build time with the same code the designer uses, so they can
-// never drift apart.
+// Templates: whole sets of papers for invented states, each a tile that opens in the designer.
+// The links and the pictures are made at build time with the same code the designer uses, so
+// they can never drift apart.
+import Line from '@eurth/style/components/Line.astro';
 import Page from '@eurth/style/components/Page.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
+import { lineArrowRight } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
-import { describeCover, describeStamp } from '../passport/describe';
+import mark from '../assets/mark.svg?raw';
+import { describeCover } from '../passport/describe';
 import { toQuery } from '../passport/link';
-import { renderCover, renderStamp, svgDataUrl } from '../passport/render';
+import { renderShare, svgDataUrl } from '../passport/render';
 import { templates } from '../passport/templates';
+
+// The suite's Night ground, as a plain value: a picture can't read a custom property.
+const ground = '#002b36';
 ---
 
 <Page
@@ -16,72 +23,30 @@ import { templates } from '../passport/templates';
   description={`${templates.length} ready-made sets of papers for countries that don't exist: a cover, a data page, an identity card and three stamps each. Open one and make it yours.`}
   crumbs={[{ name: 'Templates', path: '/templates/' }]}
 >
-  <div class="eu-stack">
-    <header class="eu-prose">
-      <p class="eu-kicker">Templates</p>
-      <h1>Passport templates for fictional states</h1>
-      <p class="eu-lead">
-        Somewhere to start: {templates.length} sets of papers, none of them from a real country. Open one in the <a href="/">designer</a> and change what you like; the
-        <a href="/guide/">guide</a> explains what each part is for.
-      </p>
-    </header>
-    <ul class="gallery">
-      {
-        templates.map((t) => (
-          <li>
-            <a class="eu-card" href={`/${toQuery(t.design)}`}>
-              <span class="pictures">
-                <img class="cover" src={svgDataUrl(renderCover(t.design, { idPrefix: `${t.id}-c` }))} alt={describeCover(t.design)} width="352" height="500" loading="lazy" />
-                <img class="stamp" src={svgDataUrl(renderStamp(t.design, 0, { idPrefix: `${t.id}-s` }))} alt={describeStamp(t.design.stamps[0]!, t.design)} width="212" height="212" loading="lazy" />
-              </span>
+  <!-- Passport's own mark in front of its name: a booklet that carries the Eurth yurt. -->
+  <Fragment slot="mark" set:html={mark} />
+  <PageHead site={site} kicker="Templates" title="Passport templates for fictional states">
+    <Fragment slot="lead">
+      Somewhere to start: {templates.length} sets of papers, none of them from a real country. Open one in the <a href="/">designer</a> and change what you like; the
+      <a href="/guide/">guide</a> explains what each part is for.
+    </Fragment>
+  </PageHead>
+  <ul class="eu-gallery">
+    {
+      templates.map((t) => (
+        <li>
+          <a class="eu-tile" href={`/${toQuery(t.design)}`}>
+            <div class="eu-tile-art">
+              <img src={svgDataUrl(renderShare(t.design, { kind: 'cover' }, { width: 600, height: 420 }, ground, { idPrefix: `${t.id}-c` }))} alt={describeCover(t.design)} width="600" height="420" loading="lazy" />
+            </div>
+            <div class="eu-tile-words">
               <h2>{t.name}</h2>
               <p>{t.blurb}</p>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </div>
+              <span class="eu-tile-go">Open in the designer <Line icon={lineArrowRight} /></span>
+            </div>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </Page>
-
-<style>
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .gallery li {
-    display: flex;
-  }
-
-  .gallery a {
-    flex: 1;
-  }
-
-  .pictures {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-
-  .cover {
-    display: block;
-    width: 46%;
-    height: auto;
-    border-radius: var(--radius-md);
-  }
-
-  .stamp {
-    display: block;
-    width: 44%;
-    height: auto;
-  }
-
-  .gallery h2 {
-    font: var(--type-heading);
-  }
-</style>

@@ -2,42 +2,92 @@
 // The guide: how passports and identity papers are put together, where they came from, and how
 // to design them for a state that doesn't exist. The words live in src/content/guide.md and the
 // sources in src/content/sources.ts; search engines get the breadcrumb and the article's date.
+// The pictures are drawn at build time by the designer's own code.
 import { article, ref } from '@eurth/style/build';
+import Figure from '@eurth/style/components/Figure.astro';
+import Line from '@eurth/style/components/Line.astro';
+import Note from '@eurth/style/components/Note.astro';
 import Page from '@eurth/style/components/Page.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
+import Toc from '@eurth/style/components/Toc.astro';
+import { lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
-import { Content, frontmatter } from '../content/guide.md';
+import mark from '../assets/mark.svg?raw';
+import { Content, frontmatter, getHeadings } from '../content/guide.md';
+import { documentPicture } from '../content/pictures';
 import { sources } from '../content/sources';
 
 const updated = String(frontmatter.updated).slice(0, 10);
-const updatedInWords = new Date(`${updated}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const headline: string = frontmatter.title;
 const description: string = frontmatter.description;
+const cover = documentPicture({ kind: 'cover' }, 'f-cover');
+const data = documentPicture({ kind: 'data' }, 'f-data');
+const card = documentPicture({ kind: 'cardFront' }, 'f-card');
+const page = documentPicture({ kind: 'visaPage' }, 'f-page');
+const sections = [
+  { id: 'the-papers', label: 'The papers at a glance' },
+  ...getHeadings()
+    .filter((heading) => heading.depth === 2)
+    .map((heading) => ({ id: heading.slug, label: heading.text })),
+  { id: 'sources', label: 'Sources' },
+];
 ---
 
 <Page site={site} title={headline} description={description} crumbs={[{ name: 'Guide', path: '/guide/' }]} jsonld={[article(site, { headline, path: '/guide/', description, updated })]}>
-  <article class="eu-prose">
-    <p class="eu-kicker">Guide</p>
-    <h1>{headline}</h1>
-    <Content />
+  <!-- Passport's own mark in front of its name: a booklet that carries the Eurth yurt. -->
+  <Fragment slot="mark" set:html={mark} />
+  <PageHead site={site} kicker="Guide" title={headline} updated={updated} lead="What each part of a passport, an identity card and a border stamp is for, where they came from, and how to design them for a state that doesn't exist.">
+    <img slot="art" src={data.src} alt={data.alt} width={data.width} height={data.height} />
+  </PageHead>
 
-    <h2 id="try-it">Try it</h2>
-    <p>
-      Open the <a href="/">designer</a>, or start from one of the <a href="/templates/">templates</a>. The <a href="/glossary/">glossary</a> has the words in a
-      sentence each. When the papers look right, give them a country: <a href="https://eurth.org" data-same-tab>Eurth</a> has a world for it to live in.
-    </p>
+  <div class="eu-article">
+    <article class="eu-prose">
+      <h2 id="the-papers">The papers at a glance</h2>
+      <p>Four documents come up again and again below. These are the designer's own, for the invented Republic of Teland.</p>
+      <div class="eu-figures">
+        <Figure caption="The cover: the state's name, its emblem, the word for the document, and the chip symbol.">
+          <a href="/"><img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} loading="lazy" /></a>
+        </Figure>
+        <Figure caption="A visa page: where the journeys are written down, one stamp at a time.">
+          <a href="/"><img src={page.src} alt={page.alt} width={page.width} height={page.height} loading="lazy" /></a>
+        </Figure>
+      </div>
+      <div class="eu-figures">
+        <Figure caption="The data page: who the holder is, and who vouches for them.">
+          <a href="/"><img src={data.src} alt={data.alt} width={data.width} height={data.height} loading="lazy" /></a>
+        </Figure>
+        <Figure caption="The identity card: the same facts, sized for a wallet.">
+          <a href="/"><img src={card.src} alt={card.alt} width={card.width} height={card.height} loading="lazy" /></a>
+        </Figure>
+      </div>
+      <Note>Every picture here opens the designer, where you can change it and see for yourself.</Note>
 
-    <h2 id="sources">Sources</h2>
-    <ul>
-      {
-        sources.map((source) => (
-          <li>
-            {source.url ? <a href={ref(source.url, site.host)}>{source.title}</a> : <cite>{source.title}</cite>}, {source.author}
-            {source.publisher && source.publisher !== source.author ? `, ${source.publisher}` : ''}
-            {source.year ? `, ${source.year}` : ''}. {source.note}
-          </li>
-        ))
-      }
-    </ul>
-    <p class="eu-muted">Last updated <time datetime={updated}>{updatedInWords}</time>.</p>
-  </article>
+      <Content />
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        {
+          sources.map((source) => (
+            <li>
+              {source.url ? <a href={ref(source.url, site.host)}>{source.title}</a> : <cite>{source.title}</cite>}, {source.author}
+              {source.publisher && source.publisher !== source.author ? `, ${source.publisher}` : ''}
+              {source.year ? `, ${source.year}` : ''}. {source.note}
+            </li>
+          ))
+        }
+      </ul>
+    </article>
+    <Toc items={sections} />
+  </div>
+
+  <div class="eu-next">
+    <div class="eu-next-words">
+      <h2>Try it</h2>
+      <p>
+        Open the designer, or start from one of the <a href="/templates/">templates</a>. The <a href="/glossary/">glossary</a> has the words in a sentence each. When the
+        papers look right, give them a country: <a href="https://eurth.org" data-same-tab>Eurth</a> has a world for it to live in.
+      </p>
+    </div>
+    <a class="eu-btn eu-btn--primary" href="/"><Line icon={lineEdit} /> Open the designer</a>
+  </div>
 </Page>

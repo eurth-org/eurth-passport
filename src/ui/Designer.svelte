@@ -9,12 +9,17 @@
    *     to the drawing beside the design and is never part of the link or the profile.
    *   - Every document is shown as a picture with its description as the alternative text.
    */
-  import { faAddressCard, faCheck, faCreditCard, faDice, faDownload, faIdCard, faPassport, faPlus, faRotateLeft, faStamp, faTrash } from '@fortawesome/free-solid-svg-icons';
+  import { faMarkdown } from '@fortawesome/free-brands-svg-icons';
+  import { faAddressCard, faCheck, faCreditCard, faFileExport, faFileLines, faIdCard, faLandmark, faPassport, faPlus, faRotateLeft, faShareNodes, faStamp, faTrash } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setSection, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
   import { PICTURE_SIZES, download, fileSlug, pictureFilename, playTones, resolveColors, stateFromLocation, stateLink, stateToLocation, svgToPicture, toast } from '@eurth/style';
+  import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
+  import Line from '@eurth/style/components/Line.svelte';
+  import RandomButton from '@eurth/style/components/RandomButton.svelte';
   import ShareButtons from '@eurth/style/components/ShareButtons.svelte';
+  import { lineDownloadOutline } from '@eurth/style/line';
   import tokens from '@eurth/style/tokens.json';
   import { onMount } from 'svelte';
   import { cleanDesign } from '../passport/clean';
@@ -24,10 +29,11 @@
   import { ARSTOTZKA_COVER, ARSTOTZKA_TEXT, MOON_STAMP_TEXT, hasMoonVisa, isArstotzka } from '../passport/fun';
   import { randomDesign } from '../passport/invent';
   import { compactDesign, expandDesign } from '../passport/link';
+  import { papersMarkdown } from '../passport/markdown';
   import { MAX_SEED, MAX_STAMPS, defaultDesign, defaultStamp, limits, stampKindNames, stampKinds, type Design, type DocumentRef, type StampKind } from '../passport/model';
   import { generateHolder, generateNumber } from '../passport/names';
   import { designFromProfile, nextSection, type ProfileFacts } from '../passport/profile';
-  import { armsUsed, describing, ownEmblemUsed, renderDocument, renderShare, renderStamp, sizes, svgDataUrl, type RenderOptions } from '../passport/render';
+  import { armsUsed, describing, documentsOf, ownEmblemUsed, renderDocument, renderShare, renderStamp, sizes, svgDataUrl, type RenderOptions } from '../passport/render';
   import { stampExtent } from '../passport/stamps';
   import CoverControls from './CoverControls.svelte';
   import { still } from './motion';
@@ -82,6 +88,13 @@
   // Before the page has loaded there is no address to read: the site's own, then.
   const link = $derived(stateLink(compactDesign(shown), { base: ready ? location.href : `${siteUrl}/` }));
   const ground = resolveColors(tokens, 'dark').surface ?? '#002b36';
+  // Whether there is anything to lose: Random asks before it rolls, and Start again says what goes, only then.
+  const changed = $derived(Object.keys(compactDesign(shown) as object).length > 0 || ownEmblem !== null || photo !== null);
+  // The papers as text, for the Export card: Markdown first (the forum takes it), then the description as it is read out.
+  const formats: ExportFormat[] = [
+    { id: 'markdown', label: 'Markdown', icon: faMarkdown, extension: 'md', type: 'text/markdown', help: 'For a post on the Eurth forum or a wiki: each document in words, the data page as a table, and the link back.', make: () => papersMarkdown(shown, link, describing(shown, visit)) },
+    { id: 'text', label: 'Plain text', icon: faFileLines, extension: 'txt', type: 'text/plain', help: 'Every document described in plain sentences, as a screen reader reads them.', make: () => `${documentsOf(shown).map((each) => describeDocument(shown, each, describing(shown, visit))).join('\n\n')}\n\n${link}\n` },
+  ];
 
   onMount(() => {
     // A link is someone else's input: decodeState never throws, and expandDesign checks and clamps every value.
@@ -283,59 +296,73 @@
 </script>
 
 <div class="designer" class:bleak>
-  <!-- The tool's own bar: it stays at the top of the window while the page scrolls, and scrolls sideways itself when it is wider than the screen. -->
-  <fieldset class="tabs">
-    <legend class="eu-visually-hidden">Document</legend>
-    <div class="eu-row eu-scroll bar">
-      {#each tabs as t (t.id)}
-        <label class="eu-pill">
-          <input type="radio" name="document" value={t.id} bind:group={tab} />
-          <span class="eu-check"><Icon icon={faCheck} /></span>
-          <span class="off"><Icon icon={t.icon} /></span>
-          {t.name}
-        </label>
-      {/each}
-      <button type="button" class="eu-btn" data-click="tumble" onclick={random}><Icon icon={faDice} /> Random</button>
-      <button type="button" class="eu-btn eu-btn--quiet" data-click="spin" onclick={startAgain}><Icon icon={faRotateLeft} /> Start again</button>
+  <!-- The tool's own bar: it stays at the top of the window while the page scrolls. The documents scroll sideways when they don't fit; the two actions stay put beside them. -->
+  <div class="tabs">
+    <fieldset class="docs">
+      <legend class="eu-visually-hidden">Document</legend>
+      <div class="eu-row eu-scroll bar">
+        {#each tabs as t (t.id)}
+          <label class="eu-pill">
+            <input type="radio" name="document" value={t.id} bind:group={tab} />
+            <span class="eu-check"><Icon icon={faCheck} /></span>
+            <span class="off"><Icon icon={t.icon} /></span>
+            {t.name}
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+    <div class="eu-row actions">
+      <RandomButton onrandom={random} guard={changed} what="papers" tip="A whole new set of papers" />
+      <button type="button" class={['eu-btn', changed && 'eu-btn--risky']} data-click="spin" data-tip={changed ? 'Clears your papers' : undefined} data-tip-align="end" onclick={startAgain}>
+        <Icon icon={faRotateLeft} /> Start again
+      </button>
     </div>
-  </fieldset>
+  </div>
 
   <div class="bench">
-    <form class="eu-card controls" onsubmit={(e) => e.preventDefault()}>
-      <label class="eu-field">
-        <span class="eu-label">The state</span>
-        <input class="eu-input" bind:value={design.state.name} maxlength={limits.stateName} autocomplete="off" aria-describedby="state-help" />
-        <span class="eu-help" id="state-help">Its formal name, as on the cover. An invented one.</span>
-        {#if isRealCountry(design.state.name)}<span class="eu-error">{REAL_COUNTRY_NOTE}</span>{/if}
-      </label>
+    <form class="controls" onsubmit={(e) => e.preventDefault()}>
+      <section class="eu-card" aria-labelledby="state-title">
+        <h2 class="eu-card-title" id="state-title"><Icon icon={faLandmark} /> The state</h2>
+        <label class="eu-field">
+          <span class="eu-label">Name</span>
+          <input class="eu-input" bind:value={design.state.name} maxlength={limits.stateName} autocomplete="off" aria-describedby="state-help" />
+          <span class="eu-help" id="state-help">Its formal name, as on the cover. An invented one.</span>
+          {#if isRealCountry(design.state.name)}<span class="eu-error">{REAL_COUNTRY_NOTE}</span>{/if}
+        </label>
+        {#if tab !== 'cover' && tab !== 'stamps'}
+          <label class="eu-field">
+            <span class="eu-label">Nationality</span>
+            <input class="eu-input" bind:value={design.state.demonym} maxlength={limits.demonym} autocomplete="off" aria-describedby="demonym-help" />
+            <span class="eu-help" id="demonym-help">What the people are called.</span>
+          </label>
+        {/if}
+      </section>
 
       {#if tab === 'cover'}
         <CoverControls bind:cover={design.cover} stateName={shown.state.name} hasArms={arms !== null} bind:own={ownEmblem} bind:ownSource bind:ownOn bind:ownFoil bind:ownWide bind:ownClear {armsUrl} />
       {:else if tab === 'stamps'}
-        <div class="eu-row">
-          {#each stampKinds as kind (kind)}
-            <button type="button" class="eu-btn" data-click="bounce" onclick={() => addStamp(kind)}><Icon icon={faPlus} /> {stampKindNames[kind]}</button>
-          {/each}
-        </div>
-        {#if design.stamps[chosen]}
-          <p class="eu-label">
-            {stampKindNames[shown.stamps[chosen]?.kind ?? 'entry']} {chosen + 1} of {design.stamps.length}
-          </p>
+        <section class="eu-card" aria-labelledby="stamps-title">
+          <h2 class="eu-card-title" id="stamps-title"><Icon icon={faStamp} /> The stamps <span class="eu-count">{design.stamps.length}</span></h2>
           <div class="eu-row">
-            <button type="button" class="eu-btn eu-btn--primary" data-click="bounce" onclick={() => thump(chosen)}><Icon icon={faStamp} /> Stamp it</button>
-            <button type="button" class="eu-btn" data-click="swing-left" onclick={removeStamp}><Icon icon={faTrash} /> Take it off</button>
+            {#each stampKinds as kind (kind)}
+              <button type="button" class="eu-btn" data-click="bounce" onclick={() => addStamp(kind)}><Icon icon={faPlus} /> {stampKindNames[kind]}</button>
+            {/each}
           </div>
-          <p class="eu-help">Pick a stamp on the page to change it. Drag it to move it, or use the arrow keys.</p>
-          <StampControls bind:stamp={design.stamps[chosen]} {calendar} />
-        {:else}
-          <p class="eu-help">An empty page. Add a stamp to begin the journey.</p>
-        {/if}
+          {#if design.stamps[chosen]}
+            <p class="eu-label">
+              {stampKindNames[shown.stamps[chosen]?.kind ?? 'entry']} {chosen + 1} of {design.stamps.length}
+            </p>
+            <div class="eu-row">
+              <button type="button" class="eu-btn eu-btn--primary" data-click="bounce" onclick={() => thump(chosen)}><Icon icon={faStamp} /> Stamp it</button>
+              <button type="button" class="eu-btn" data-click="swing-left" onclick={removeStamp}><Icon icon={faTrash} /> Take it off</button>
+            </div>
+            <p class="eu-help">Pick a stamp on the page to change it. Drag it to move it, or use the arrow keys.</p>
+            <StampControls bind:stamp={() => design.stamps[chosen]!, (next) => (design.stamps[chosen] = next)} {calendar} />
+          {:else}
+            <p class="eu-help">An empty page. Add a stamp to begin the journey.</p>
+          {/if}
+        </section>
       {:else}
-        <label class="eu-field">
-          <span class="eu-label">Nationality</span>
-          <input class="eu-input" bind:value={design.state.demonym} maxlength={limits.demonym} autocomplete="off" aria-describedby="demonym-help" />
-          <span class="eu-help" id="demonym-help">What the people are called.</span>
-        </label>
         <PapersControls bind:holder={design.holder} bind:papers={design.papers} bind:card={design.card} bind:photo bind:photoMark {calendar} showCard={tab !== 'data'} onnewholder={newHolder} />
       {/if}
     </form>
@@ -356,19 +383,10 @@
       <p class="eu-muted" aria-hidden={tab === 'stamps' ? undefined : 'true'}>{description}</p>
       {#if credit}<p class="eu-help">The arms: {credit}</p>{/if}
 
-      <ShareButtons
-        url={link}
-        title={titleOf(shown, ref)}
-        text={`${description} Made with ${siteName}, for a country that doesn’t exist.`}
-        description={() => (tab === 'stamps' && stamp ? `${description} ${describeStamp(stamp, shown)}` : credit ? `${description} The arms: ${credit}` : description)}
-        picture={() => svgToPicture(renderShare(shown, ref, { width: 1200, height: 630 }, ground, { ...visit, idPrefix: 'share' }), { width: 1200, height: 630 })}
-        heading={`Share ${shown.state.name}`}
-        said={{ link: 'Link copied: the papers are in it.' }}
-      />
-
+      <!-- The picture itself, to keep: beside the picture. -->
       <div class="eu-row saving">
         <label class="eu-field size">
-          <span class="eu-label">Picture</span>
+          <span class="eu-label">Download as</span>
           <select class="eu-select" bind:value={size}>
             <option value="own">The document itself</option>
             {#each PICTURE_SIZES as p (p.id)}
@@ -376,24 +394,43 @@
             {/each}
           </select>
         </label>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => save('svg')}><Icon icon={faDownload} /> SVG</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => save('png')}><Icon icon={faDownload} /> PNG</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => save('webp')}><Icon icon={faDownload} /> WebP</button>
+        <button type="button" class="eu-btn" data-click="bounce" onclick={() => save('svg')}><Line icon={lineDownloadOutline} /> SVG</button>
+        <button type="button" class="eu-btn" data-click="bounce" onclick={() => save('png')}><Line icon={lineDownloadOutline} /> PNG</button>
+        <button type="button" class="eu-btn" data-click="bounce" onclick={() => save('webp')}><Line icon={lineDownloadOutline} /> WebP</button>
       </div>
       {#if tab === 'stamps' && stamp}
         <div class="eu-row">
-          <span class="eu-label">This stamp alone</span>
-          <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveStamp('svg')}><Icon icon={faDownload} /> SVG</button>
-          <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveStamp('png')}><Icon icon={faDownload} /> PNG</button>
+          <span class="eu-help">This stamp alone, as</span>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveStamp('svg')}><Line icon={lineDownloadOutline} /> SVG</button>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={() => saveStamp('png')}><Line icon={lineDownloadOutline} /> PNG</button>
         </div>
       {/if}
-      <div class="eu-row">
-        <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? 'That file isn’t a nation profile. Pick one that ends in .eurth.json.')} />
-      </div>
-      <p class="eu-help">
-        The link holds all the papers. The profile file carries your nation from one Eurth tool to the next, and brings its name, arms, names and calendar here;
-        nothing is kept in this browser. An emblem or photograph of your own is in the pictures you download, and in neither the link nor the profile.
-      </p>
+
+      <!-- Two cards, as in every Eurth tool: "Save & share" keeps the papers or passes them on; "Export" hands them over as text. -->
+      <section class="eu-card" aria-labelledby="share-title">
+        <h3 class="eu-card-title" id="share-title"><Icon icon={faShareNodes} /> Save &amp; share</h3>
+        <ShareButtons
+          url={link}
+          title={titleOf(shown, ref)}
+          text={`${description} Made with ${siteName}, for a country that doesn’t exist.`}
+          description={() => (tab === 'stamps' && stamp ? `${description} ${describeStamp(stamp, shown)}` : credit ? `${description} The arms: ${credit}` : description)}
+          markdown={() => papersMarkdown(shown, link, describing(shown, visit))}
+          picture={() => svgToPicture(renderShare(shown, ref, { width: 1200, height: 630 }, ground, { ...visit, idPrefix: 'share' }), { width: 1200, height: 630 })}
+          heading={`Share ${shown.state.name}`}
+          said={{ link: 'Link copied: the papers are in it.' }}
+        >
+          <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? 'That file isn’t a nation profile. Pick one that ends in .eurth.json.')} />
+        </ShareButtons>
+        <p class="eu-help">
+          The link holds all the papers. The profile file carries your nation from one Eurth tool to the next, and brings its name, arms, names and calendar here;
+          nothing is kept in this browser. An emblem or photograph of your own is in the pictures you download, and in neither the link nor the profile.
+        </p>
+      </section>
+
+      <section class="eu-card" aria-labelledby="export-title">
+        <h3 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h3>
+        <ExportPanel name={`${fileSlug(shown.state.name, 'papers')}-papers`} {formats} />
+      </section>
     </section>
   </div>
 </div>
@@ -415,12 +452,38 @@
     top: 0;
     /* Over the documents, under the header's menus and the dialogs. */
     z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .docs {
+    flex: 1 1 auto;
     min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
+  }
+
+  /* Random and Start again stay outside the part that scrolls, so their tips and Random's question are never cut off. */
+  .actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  @media (max-width: 800px) {
+    .tabs {
+      flex-wrap: wrap;
+      gap: 0;
+      padding-bottom: var(--space-2);
+    }
+
+    .docs {
+      flex-basis: 100%;
+    }
   }
 
   /* One line, however narrow the screen: what doesn't fit is reached by scrolling the bar sideways. */
@@ -493,7 +556,10 @@
   }
 
   .controls {
+    display: flex;
+    flex-direction: column;
     gap: var(--space-4);
+    min-width: 0;
   }
 
   .result {

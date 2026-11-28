@@ -6,7 +6,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Where to pick up
 
-**16 November 2026.** The site is built and pushed, on top of @eurth/style 1.3.0 and @eurth/profile 1.0.0: four pages, the designer, the link, the profile file, downloads, sharing, the stamp's thump and the Moon's jacket. Stijn looked at it on 16 November and asked for fifteen changes over the day, all built the same day (the release section below lists them). `npm run check`, `npm run build`, `npm test` (285 tests, the suite's own included), `npm run axe` and `npm run smoke` all pass. The first build was checked in Chrome, Safari and Firefox; what was checked of the 16 November changes, and in which browser, is under "Next", item 2. Nothing is deployed, and nothing will be until the launch workflow opens the door on 19 December 2026 at 00:00 in Brussels.
+**28 November 2026.** The site is built and pushed, on top of @eurth/style 1.11.0 and @eurth/profile 1.0.1: four pages, the designer, the link, the profile file, downloads, sharing, the stamp's thump and two easter eggs. Stijn's fifteen points of 16 November are built, and on 28 November the tool was brought up to the handbook as it now stands (the release section below says what that took). `npm run check` (with svelte-check), `npm run build`, `npm test` (302 tests, the suite's own included), `npm run axe` and `npm run smoke` all pass. Nothing is deployed to passport.eurth.org, and nothing will be until the launch workflow opens the door on 19 December 2026 at 00:00 in Brussels.
 
 What is left is under "Next", in order. Start with the first item.
 
@@ -32,7 +32,7 @@ Decided on the way (say if you'd rather otherwise):
 1. **Look at it again with your own eyes.** `npm run dev`, then: the cover (square spine, wrinkle, foil, chip mark), moving the pointer over the preview, Random, "Your own emblem" on the Cover tab with a picture and with arms downloaded from Arms, and "Your own photograph" on the Data page tab. Still not done by a person: loading `tests/fixtures/calderwyn.eurth.json` with Load profile and saving it again. The file pickers have only been driven by script.
 2. **Browsers.** The 16 November changes were checked in Chrome and in Safari 27.2, by script: a visitor's own emblem (in its colours and stamped in foil) and photograph are drawn and are in the downloaded PNG, the link stays as it was, and the preview leans and lights up. Firefox has not been tried since those changes, and the cover's filters, the foil mask and the tilt are the parts to look at there. Before that, Safari and Firefox were checked on 15 November 2026 (Safari 27, Firefox 159): every document draws into a PNG with the profile's arms on it, long names squeeze sensibly, and in Safari the tabs, the thump and the link work. Safari can't make WebP and hands back a PNG without saying so; the file is now named `.png` and a note says why, through `pictureFilename()` in @eurth/style 1.3.0, which was added for this on 16 November 2026. Flagwright uses the helper too since 16 November, in its open pull request for the shared shell (0.2.0); its live site keeps the fault until that is merged.
 3. **The profile's `passport` section:** `title` and `svg` (the cover) are proposed in [eurth-org/eurth-profile#2](https://github.com/eurth-org/eurth-profile/pull/2), which also asks what to do about designs too big for a 4,000-character link (today those travel under a key the schema doesn't name, `design`, and pass the profile's own check). Follow what is decided there.
-4. **Lighthouse** ran in CI on 15 November and its assertions passed on all four pages (accessibility, best practices and SEO at 100, performance at 95 or better). The start page carries the whole designer, so watch its weight as it grows.
+4. **Lighthouse** must be read again after 28 November: the written pages now carry pictures in their HTML (glossary 313 kB, 85 kB sent; guide 234 kB, 65 kB sent). If performance drops under 95 on a page, the first thing to cut is the number of glossary pictures that show a whole document. Earlier: it ran in CI on 15 November and its assertions passed on all four pages (accessibility, best practices and SEO at 100, performance at 95 or better). The start page carries the whole designer, so watch its weight as it grows.
 5. **CI is green** on GitHub (check, build, test, axe, Lighthouse), and its deploy step holds back until the door, as it should.
 6. **Before the door:** on 18 December the launch workflow starts at 22:30 UTC. If it hasn't started by 22:45 UTC, start it by hand. After the launch, delete `launch.yml`.
 
@@ -55,6 +55,21 @@ Decided on the way (say if you'd rather otherwise):
 ## Releases
 
 Nothing is live yet: the door opens on 19 December 2026. What is built so far, newest first.
+
+### 28 November 2026: caught up with the handbook (built, not yet live)
+
+The handbook moved from @eurth/style 1.3 to 1.11 while Passport stood still, and four of its "Adopted" checks failed. All of this is so that the next push, and the door, are green.
+
+- **A mark of Passport's own** (`src/assets/mark.svg`): a burgundy booklet with a square spine, the Eurth yurt in gold as its emblem, a title bar and a chip. It stands in front of the name on every page and is the favicon, the home-screen icon and the mark on the sharing image.
+- **Settings in titled cards:** the state, the cover, the emblem, the words; the card, the holder, the portrait, the document, the paper; the stamps. Each under a heading with an icon.
+- **The suite's Random** (`RandomButton`): it asks before it replaces work, once. Start again wears the suite's warning and says what it clears, when there is something to clear. Both sit beside the bar of documents, outside the part that scrolls.
+- **"Download as", "Save & share" and "Export":** the picture's downloads beside the picture; the share row with Copy Markdown and the profile's Load and Save in one card; the papers as Markdown or plain text in another (`markdown.ts`).
+- **Written pages on the shared parts, with pictures:** the guide opens with the data page, shows the four documents and has a table of contents; fifteen glossary terms have a picture drawn by the designer's own code (`content/pictures.ts`); the templates are tiles.
+- **The footer's "With thanks"** carries Passport's two lines: what it takes after, and the credit for Departure Mono.
+- **`npm run check` runs svelte-check too,** as the starter's does.
+- **Checks:** 302 tests, 17 of them new: the Markdown (what it holds, and that typed text can't turn into markup), the page pictures, the toolbar.
+
+Still to look at, noted under "Next": the pages are heavier than before (the glossary's HTML is 313 kB, 85 kB sent), so Lighthouse's performance number on `main` is the thing to watch.
 
 ### 16 November 2026: after Stijn's first look (built, not yet live)
 

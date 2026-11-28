@@ -21,6 +21,9 @@ import { problems, randomDesign } from './helpers/designs';
 import { mrzFindings, textsOf } from './helpers/mrz';
 import { still } from '../src/ui/motion';
 import { GROUND_TOLERANCE, clearBackground } from '../src/ui/ground';
+import { glossary } from '../src/content/glossary';
+import { documentPicture, termArt } from '../src/content/pictures';
+import { papersMarkdown } from '../src/passport/markdown';
 
 const fixture = (name: string): EurthProfile => JSON.parse(readFileSync(new URL(`./fixtures/${name}.eurth.json`, import.meta.url), 'utf8')) as EurthProfile;
 const calderwyn = fixture('calderwyn');
@@ -245,7 +248,7 @@ describe('the designer’s controls, by the handbook', () => {
     let buttons = 0;
     for (const { name, source } of ui) {
       for (const match of source.matchAll(/<(button|label)\b[^>]*class="eu-btn[^"]*"[\s\S]*?<\/\1>/g)) {
-        expect(match[0], `${name}: ${match[0].slice(0, 90)}`).toMatch(/<Icon\b|<img\b|eu-swatch/);
+        expect(match[0], `${name}: ${match[0].slice(0, 90)}`).toMatch(/<Icon\b|<Line\b|<img\b|eu-swatch/);
         buttons++;
       }
     }
@@ -261,8 +264,15 @@ describe('the designer’s controls, by the handbook', () => {
     expect(rule('\\.bar')).toContain('flex-wrap: nowrap;');
     // The result sticks below the bar, not under it.
     expect(rule('\\.result')).toContain('top: calc(var(--bar) + var(--space-4));');
-    // A tooltip would be cut off inside a bar that scrolls, so nothing in it has one.
-    expect(/<fieldset class="tabs">[\s\S]*?<\/fieldset>/.exec(designer)![0]).not.toContain('data-tip');
+    // A tooltip would be cut off inside the part that scrolls, so nothing in it has one, and the
+    // two actions (the suite's Random, and Start again) sit beside it, outside.
+    const docs = /<fieldset class="docs">[\s\S]*?<\/fieldset>/.exec(designer)![0];
+    expect(docs).not.toContain('data-tip');
+    expect(docs).not.toMatch(/RandomButton|Start again/);
+    const actions = /<div class="eu-row actions">[\s\S]*?<\/div>/.exec(designer)![0];
+    expect(actions).toContain('<RandomButton onrandom={random} guard={changed} what="papers"');
+    // Start again throws work away: it says so, and wears the suite's warning, only when there is work to lose.
+    expect(actions).toMatch(/class=\{\['eu-btn', changed && 'eu-btn--risky'\]\}[^>]*data-tip=\{changed \? 'Clears your papers' : undefined\}/);
   });
 
   it('lines the download buttons up with the picture’s size box, not with its label', () => {
@@ -301,7 +311,7 @@ describe('Arstotzka in the designer: dark, colourless, square, and set in a pixe
 
   it('credits the typeface in the footer of the page that uses it', () => {
     const page = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-    const credit = /<Fragment slot="inspirations">([\s\S]*?)<\/Fragment>/.exec(page)![1]!;
+    const credit = [...page.matchAll(/<ThanksItem slot="thanks"[^>]*>([\s\S]*?)<\/ThanksItem>/g)].map((m) => m[1]!).join(' ');
     expect(credit).toContain('Departure Mono</a> by Helena Zhang');
     expect(credit).toContain('href="/fonts/DepartureMono-OFL.txt"');
   });
@@ -371,5 +381,66 @@ describe('taking the plain background out of a visitor’s own emblem', () => {
     for (const label of ['Across the whole cover', 'Take out its background', 'Stamp it in foil']) expect(own).toContain(label);
     // The picture as picked is kept, so the background can be put back.
     expect(controls).toContain('own = on ? await withoutBackground(ownSource) : ownSource;');
+  });
+});
+
+describe('the papers as Markdown, for the forum and wikis', () => {
+  const design = defaultDesign();
+  const link = 'https://passport.eurth.org/?d=1.abc';
+  const text = papersMarkdown(design, link);
+
+  it('gives each document its words, the data page as a table, the stamps as a list, and the link back', () => {
+    expect(text.startsWith('# Papers of the Republic of Teland\n')).toBe(true);
+    for (const heading of ['## Passport', '## Identity card', '## Stamps']) expect(text).toContain(`\n${heading}\n`);
+    expect(text).toContain('| On the data page |  |\n| --- | --- |\n| Surname | Ashdale |');
+    for (const row of ['| Given names | Liane |', '| Date of birth | 14 March 1991 |', '| Date of expiry | 19 December 2036 |', '| Authority | Ministry of the Interior |']) expect(text).toContain(row);
+    expect(text.match(/^- /gm)).toHaveLength(design.stamps.length);
+    expect(text.trimEnd().endsWith(`[Open these papers in Passport](${link})`)).toBe(true);
+    // It says what it is, so nobody takes it for the real thing.
+    expect(text).toContain('A work of fiction');
+    expect(text).toContain('SPECIMEN');
+  });
+
+  it('writes what a visitor typed literally, so none of it turns into markup', () => {
+    const hostile = cleanDesign({ ...design, holder: { ...design.holder, surname: '[x](http://evil.example) *bold* | pipe', given: '# heading' }, state: { name: 'Isles of _Emphasis_', demonym: '`code`' } });
+    const out = papersMarkdown(hostile, link);
+    expect(out).not.toMatch(/(?<!\\)\[x\]\(http/);
+    expect(out).toContain('\\[x\\]\\(http://evil\\.example\\)');
+    expect(out).toContain('\\*bold\\*');
+    expect(out).toContain('\\| pipe');
+    expect(out).toContain('\\# heading');
+    expect(out).toContain('\\_Emphasis\\_');
+    expect(out).toContain('\\`code\\`');
+  });
+
+  it('leaves out the stamps when there are none, and says when a photograph or an emblem of the maker’s own is on the papers', () => {
+    expect(papersMarkdown({ ...design, stamps: [] }, link)).not.toContain('## Stamps');
+    const told = papersMarkdown(design, link, { ownEmblem: true, photo: true, photoMarked: true });
+    expect(told).toContain('an emblem of the maker’s own');
+    expect(told).toContain('a photograph the maker added');
+  });
+});
+
+describe('the written pages show what they explain', () => {
+  it('has a picture, with its words, for the glossary terms a picture helps', () => {
+    const ids = new Set(glossary.map((t) => t.id));
+    expect(Object.keys(termArt).length).toBeGreaterThanOrEqual(12);
+    for (const [id, art] of Object.entries(termArt)) {
+      expect(ids.has(id), id).toBe(true);
+      expect(art.src.startsWith('data:image/svg+xml'), id).toBe(true);
+      expect(art.alt.length, id).toBeGreaterThan(30);
+      expect(decodeURIComponent(art.src.slice(art.src.indexOf(',') + 1)), id).not.toMatch(/NaN|undefined|Infinity/);
+    }
+    // The papers that carry SPECIMEN carry it in their pictures too.
+    for (const id of ['data-page', 'identity-card']) expect(decodeURIComponent(termArt[id]!.src), id).toContain('data-fiction="specimen"');
+  });
+
+  it('draws the guide’s four documents from the designer’s own code', () => {
+    for (const kind of ['cover', 'data', 'cardFront', 'visaPage'] as const) {
+      const picture = documentPicture({ kind }, `t-${kind}`);
+      expect(picture.width).toBeGreaterThan(300);
+      expect(picture.height).toBeGreaterThan(290);
+      expect(picture.alt).toBe(describeDocument(defaultDesign(), { kind }));
+    }
   });
 });

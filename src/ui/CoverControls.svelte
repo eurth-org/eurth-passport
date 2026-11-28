@@ -1,6 +1,6 @@
 <script lang="ts">
   /* The cover: its colour, the foil it is stamped in, the emblem (ours, the nation's arms or the visitor's own), the title in up to two languages, the chip symbol. */
-  import { faArrowsLeftRight, faCheck, faEraser, faMicrochip, faShieldHalved, faStamp, faTrash, faUpload } from '@fortawesome/free-solid-svg-icons';
+  import { faArrowsLeftRight, faCheck, faEraser, faHeading, faMicrochip, faPalette, faShieldHalved, faStamp, faStar, faTrash, faUpload } from '@fortawesome/free-solid-svg-icons';
   import { toast } from '@eurth/style';
   import Icon from '@eurth/style/components/Icon.svelte';
   import { coverColours, coverInk, foils } from '../passport/colours';
@@ -94,6 +94,8 @@
   );
 </script>
 
+<section class="eu-card" aria-labelledby="cover-title">
+<h2 class="eu-card-title" id="cover-title"><Icon icon={faPalette} /> The cover</h2>
 <fieldset class="group">
   <legend class="eu-label">Cover colour</legend>
   <div class="eu-row">
@@ -119,9 +121,10 @@
 {:else if foil !== foils.find((f) => f.id === cover.foil)?.hex}
   <p class="eu-help">That foil can’t be read on this colour, so the cover is stamped in the nearest thing that can.</p>
 {/if}
+</section>
 
-<fieldset class="group">
-  <legend class="eu-label">Emblem</legend>
+<section class="eu-card" aria-labelledby="emblem-title">
+  <h2 class="eu-card-title" id="emblem-title"><Icon icon={faStar} /> The emblem</h2>
   <div class="grid">
     {#each swatches as emblem (emblem.id)}
       <button
@@ -170,7 +173,10 @@
   {#if !hasArms}
     <p class="eu-help">To keep a nation’s arms with its papers from visit to visit, load its profile: the arms travel in that file.</p>
   {/if}
-</fieldset>
+</section>
+
+<section class="eu-card" aria-labelledby="words-title">
+<h2 class="eu-card-title" id="words-title"><Icon icon={faHeading} /> The words</h2>
 
 <label class="eu-field">
   <span class="eu-label">The document’s name</span>
@@ -186,6 +192,7 @@
 </label>
 
 <Toggle bind:checked={cover.chip} icon={faMicrochip}>Chip symbol</Toggle>
+</section>
 
 <style>
   .group {
