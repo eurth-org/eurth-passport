@@ -14,6 +14,13 @@ export const site = defineSite({
   description:
     'A free online designer of passports, identity cards and border stamps for nations that don’t exist. For worldbuilders and writers; every page is marked SPECIMEN. No account needed.',
   tagline: 'Passports and ID cards for your nation',
+  // What the About window says Passport does, in its own words (HANDBOOK.md, Shell). The window
+  // itself says where work is kept and that nothing is stored. Passport has no keyboard shortcuts
+  // of its own, so there is no "keys": the arrow keys move a stamp only while that stamp has focus.
+  about: [
+    'Name a state that doesn’t exist and Passport draws its papers: a passport cover lettered in foil, a data page, an identity card front and back, and a page of visa, entry and exit stamps. You choose the colours, the emblem, the holder and the dates.',
+    'Start from one of the templates, or press Random for a whole invented state. Load your nation’s profile file and the papers take its name, its arms and its calendar. Every data page and card has SPECIMEN across it, and real countries are turned away.',
+  ],
   pages: [
     { href: '/', label: 'Designer' },
     { href: '/templates/', label: 'Templates' },

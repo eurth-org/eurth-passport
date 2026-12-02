@@ -23,3 +23,4 @@ What people asked of Passport and what became of it, newest last.
 | 14 | The row of documents sticks to the top and scrolls sideways. | 16 November 2026 |
 | 15 | An Arstotzka easter egg: dark, pixel typeface, a black cover in red. | 16 November 2026; the game's own eagle waits on its maker's word |
 | 16 | Re-check the style guide and be ready for launch. | 28 November 2026 |
+| 17 | "Can you orchestrate each tool writing its own description?" (Stijn, 2 December 2026): what Passport does, in its own words, in the About window. | 2 December 2026 |
