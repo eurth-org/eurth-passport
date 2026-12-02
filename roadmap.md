@@ -57,6 +57,14 @@ Decided on the way (say if you'd rather otherwise):
 
 Nothing is live yet: the door opens on 19 December 2026. What is built so far, newest first.
 
+### 2 December 2026: About, in Passport's own words (built, not yet live)
+
+@eurth/style 1.15 gives every page an About window (the About pill in the blue bar, the "?" on the name's line and the ? key). Until now Passport's said what a search result says.
+
+- **What Passport does, in two paragraphs of its own** (`about` in `eurth.config.mjs`): the papers it draws and what you choose, then where to start and that it is for fiction only.
+- **No shortcuts to list.** Passport listens for no key of its own page-wide, so `keys` is left out and the window shows only the suite's two. The arrow keys move a stamp while that stamp has focus, which is the stamp's own keyboard operation; the help line under "Stamp it" still says so.
+- **On @eurth/style 1.15.1 and @eurth/profile 1.1.1,** taken in with this change (from 1.13.0 and 1.0.1).
+
 ### 28 November 2026: caught up with the handbook (built, not yet live)
 
 The handbook moved from @eurth/style 1.3 to 1.11 while Passport stood still, and four of its "Adopted" checks failed. All of this is so that the next push, and the door, are green.
